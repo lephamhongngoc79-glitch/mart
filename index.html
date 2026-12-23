@@ -200,6 +200,11 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Mô tả banner</label>
             <input id="set-banner-sub" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Câu trả lời tự động khi khách đặt hàng</label>
+            <textarea id="set-auto-reply" rows="3" placeholder="Ví dụ: Cảm ơn {name} đã đặt đơn #{orderId}!" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <p class="text-[11px] text-slate-500 mt-1">Có thể dùng <code>{name}</code> để tự điền tên khách và <code>{orderId}</code> để tự điền mã đơn hàng.</p>
+          </div>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Lưu cài đặt</button>
         </form>
       </div>
@@ -334,7 +339,8 @@
     let settings = {
       storeName: "NovaMart",
       bannerTitle: "Chào mừng đến với NovaMart",
-      bannerSub: "Đặt hàng nhanh chóng, cập nhật sản phẩm tức thì trên mọi thiết bị."
+      bannerSub: "Đặt hàng nhanh chóng, cập nhật sản phẩm tức thì trên mọi thiết bị.",
+      autoReplyOrder: "Cảm ơn {name} đã đặt đơn #{orderId} tại NovaMart! Shop đã nhận đơn và sẽ sớm liên hệ giao hàng cho bạn."
     };
 
     let products = [];
@@ -835,13 +841,33 @@
         createdAt: new Date().toLocaleString("vi-VN")
       };
       orders.unshift(newOrder);
+
+      // Tạo câu trả lời tự động từ Admin Cài đặt
+      const rawReply = (settings.autoReplyOrder || "").trim();
+      const autoReplyText = rawReply
+        ? rawReply.replaceAll("{name}", newOrder.customerName).replaceAll("{orderId}", newOrder.id)
+        : `Đặt hàng thành công! Mã đơn: ${newOrder.id} (đã trừ tồn kho)`;
+
+      // Nếu khách đang đăng nhập tài khoản trên thiết bị, tự động gửi tin nhắn từ shop
+      if (currentUser && getMyAccountName()) {
+        messages.push({
+          id: "msg-" + Date.now(),
+          userId: currentUser.uid,
+          userName: getMyAccountName(),
+          sender: "admin",
+          text: autoReplyText,
+          time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+          createdAt: Date.now()
+        });
+      }
+
       cart = [];
       updateCartBadge();
       closeCartModal();
       e.target.reset();
       saveData();
       renderAll();
-      showToast(`Đặt hàng thành công! Mã đơn: ${newOrder.id} (đã trừ tồn kho)`);
+      showToast(autoReplyText);
     };
 
     // Admin: Quản lý sản phẩm
@@ -1036,6 +1062,7 @@
       document.getElementById("set-store-name").value = settings.storeName;
       document.getElementById("set-banner-title").value = settings.bannerTitle;
       document.getElementById("set-banner-sub").value = settings.bannerSub;
+      document.getElementById("set-auto-reply").value = settings.autoReplyOrder || "";
     }
 
     window.handleSaveSettings = function (e) {
@@ -1043,6 +1070,7 @@
       settings.storeName = document.getElementById("set-store-name").value.trim() || "NovaMart";
       settings.bannerTitle = document.getElementById("set-banner-title").value.trim();
       settings.bannerSub = document.getElementById("set-banner-sub").value.trim();
+      settings.autoReplyOrder = document.getElementById("set-auto-reply").value.trim();
       saveData();
       renderAll();
       showToast("Đã lưu cài đặt cửa hàng!");
