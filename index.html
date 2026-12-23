@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, iniatial-scale=1.0" />
   <title>NovaMart - Cửa Hàng Trực Tuyến</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -101,8 +101,13 @@
           <form onsubmit="handleSaveProduct(event)" class="space-y-3">
             <input type="hidden" id="prod-id" />
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tên sản phẩm *</label>
-              <input id="prod-name" required type="text" placeholder="Ví dụ: Áo thun Cotton" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Hình ảnh sản phẩm (tải từ máy hoặc dán link)</label>
+              <input id="prod-image-file" type="file" accept="image/*" onchange="handleImageFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer mb-2" />
+              <div id="prod-image-preview-wrap" class="hidden mb-2 relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                <img id="prod-image-preview" src="" alt="Xem trước" class="w-full h-full object-cover" />
+                <button type="button" onclick="clearProductImage()" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/70 text-white text-xs font-bold flex items-center justify-center hover:bg-rose-600">✕</button>
+              </div>
+              <input id="prod-image" type="text" placeholder="Hoặc dán link hình ảnh https://..." oninput="handleImageUrlInput(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -529,6 +534,62 @@
     };
 
     // Admin: Quản lý sản phẩm
+    // Xử lý chọn ảnh từ máy & nén nhẹ để lưu mượt trên Firestore
+    window.handleImageFileChange = function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          const MAX = 600;
+          let w = img.width;
+          let h = img.height;
+          if (w > MAX || h > MAX) {
+            if (w > h) {
+              h = Math.round((h * MAX) / w);
+              w = MAX;
+            } else {
+              w = Math.round((w * MAX) / h);
+              h = MAX;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("prod-image").value = dataUrl;
+          document.getElementById("prod-image-preview").src = dataUrl;
+          document.getElementById("prod-image-preview-wrap").classList.remove("hidden");
+          showToast("Đã tải ảnh từ máy!");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleImageUrlInput = function (val) {
+      const url = (val || "").trim();
+      const wrap = document.getElementById("prod-image-preview-wrap");
+      const preview = document.getElementById("prod-image-preview");
+      if (url) {
+        preview.src = url;
+        wrap.classList.remove("hidden");
+      } else {
+        preview.src = "";
+        wrap.classList.add("hidden");
+      }
+    };
+
+    window.clearProductImage = function () {
+      document.getElementById("prod-image").value = "";
+      document.getElementById("prod-image-file").value = "";
+      document.getElementById("prod-image-preview").src = "";
+      document.getElementById("prod-image-preview-wrap").classList.add("hidden");
+    };
+
     window.handleSaveProduct = function (e) {
       e.preventDefault();
       const id = document.getElementById("prod-id").value;
@@ -561,6 +622,8 @@
       document.getElementById("prod-price").value = p.price;
       document.getElementById("prod-stock").value = p.stock || 0;
       document.getElementById("prod-image").value = p.image || "";
+      document.getElementById("prod-image-file").value = "";
+      handleImageUrlInput(p.image || "");
       document.getElementById("prod-desc").value = p.desc || "";
     };
 
@@ -578,6 +641,9 @@
       document.getElementById("prod-price").value = "";
       document.getElementById("prod-stock").value = "10";
       document.getElementById("prod-image").value = "";
+      document.getElementById("prod-image-file").value = "";
+      document.getElementById("prod-image-preview").src = "";
+      document.getElementById("prod-image-preview-wrap").classList.add("hidden");
       document.getElementById("prod-desc").value = "";
     };
 
