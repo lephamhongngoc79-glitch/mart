@@ -101,6 +101,10 @@
           <form onsubmit="handleSaveProduct(event)" class="space-y-3">
             <input type="hidden" id="prod-id" />
             <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tên sản phẩm *</label>
+              <input id="prod-name" required type="text" placeholder="Ví dụ: Áo thun unisex..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Hình ảnh sản phẩm (tải từ máy hoặc dán link)</label>
               <input id="prod-image-file" type="file" accept="image/*" onchange="handleImageFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer mb-2" />
               <div id="prod-image-preview-wrap" class="hidden mb-2 relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
@@ -118,10 +122,6 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Tồn kho</label>
                 <input id="prod-stock" type="number" min="0" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Link hình ảnh (URL)</label>
-              <input id="prod-image" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Mô tả ngắn</label>
