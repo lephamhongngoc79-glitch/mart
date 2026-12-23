@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, iniatial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NovaMart - Cửa Hàng Trực Tuyến</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -282,7 +282,7 @@
         dot.className = "w-2 h-2 rounded-full bg-emerald-500 inline-block";
         status.textContent = "Đã đồng bộ trực tuyến";
 
-        const stateRef = doc(db, "artifacts", APP_ID, "public", "data", "store_state");
+        const stateRef = doc(db, "artifacts", APP_ID, "public", "data", "store_state", "main");
         onSnapshot(
           stateRef,
           (snap) => {
@@ -316,7 +316,7 @@
     async function saveCloudData() {
       if (!db || !currentUser) return;
       try {
-        const stateRef = doc(db, "artifacts", APP_ID, "public", "data", "store_state");
+        const stateRef = doc(db, "artifacts", APP_ID, "public", "data", "store_state", "main");
         await setDoc(stateRef, {
           settings,
           products,
