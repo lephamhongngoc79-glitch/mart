@@ -39,6 +39,12 @@
         <button id="btn-view-shop" onclick="switchView('shop')" class="px-3 py-2 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 transition">
           Cửa hàng
         </button>
+        <button id="btn-view-chat" onclick="openChatModal()" class="px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition flex items-center gap-1.5">
+          <span>Nhắn tin</span>
+        </button>
+        <button id="btn-account" onclick="handleAccountButton()" class="px-3 py-2 rounded-xl text-sm font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 transition truncate max-w-[130px]">
+          Tài khoản
+        </button>
         <button id="btn-view-cart" onclick="openCartModal()" class="relative px-3 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5">
           <span>Giỏ hàng</span>
           <span id="cart-badge" class="bg-indigo-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
@@ -90,6 +96,7 @@
         <div class="flex flex-wrap gap-2">
           <button onclick="switchAdminTab('products')" id="admin-tab-products" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white">Sản phẩm</button>
           <button onclick="switchAdminTab('orders')" id="admin-tab-orders" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Đơn hàng (<span id="order-badge">0</span>)</button>
+          <button onclick="switchAdminTab('messages')" id="admin-tab-messages" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Tin nhắn (<span id="msg-badge">0</span>)</button>
           <button onclick="switchAdminTab('settings')" id="admin-tab-settings" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Cài đặt</button>
         </div>
       </div>
@@ -150,6 +157,30 @@
         </div>
         <div id="admin-order-list" class="space-y-3">
           <!-- Orders rendered here -->
+        </div>
+      </div>
+
+      <!-- Admin: Messages -->
+      <div id="admin-panel-messages" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[380px]">
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2 overflow-y-auto max-h-[420px]">
+            <h3 class="font-bold text-sm text-slate-900 mb-2">Khách hàng nhắn tin</h3>
+            <div id="admin-chat-users" class="space-y-1.5">
+              <!-- Customer list -->
+            </div>
+          </div>
+          <div class="md:col-span-2 border border-slate-200 rounded-xl flex flex-col bg-white overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <span id="admin-chat-active-name" class="font-bold text-sm text-slate-800">Chọn khách hàng để trả lời</span>
+            </div>
+            <div id="admin-chat-messages" class="flex-1 p-4 space-y-2 overflow-y-auto max-h-[300px] min-h-[240px]">
+              <p class="text-xs text-slate-400 text-center py-8">Chưa chọn cuộc trò chuyện nào.</p>
+            </div>
+            <form onsubmit="handleAdminReply(event)" class="p-3 border-t border-slate-200 flex gap-2 bg-slate-50">
+              <input id="admin-reply-input" type="text" placeholder="Nhập tin nhắn trả lời khách..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Gửi</button>
+            </form>
+          </div>
         </div>
       </div>
 
@@ -229,6 +260,52 @@
     </div>
   </div>
 
+  <!-- Customer Account Modal -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">Tài khoản của bạn</h3>
+        <button type="button" onclick="closeAccountModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="account-logged-out">
+        <p class="text-xs text-slate-500 mb-3">Nhập tên của bạn để tạo tài khoản trên thiết bị này (giữ nguyên cho đến khi bạn bấm Đăng xuất).</p>
+        <form onsubmit="handleCreateAccount(event)" class="space-y-3">
+          <input id="account-name-input" type="text" required placeholder="Ví dụ: Minh Anh..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Lưu tài khoản</button>
+        </form>
+      </div>
+      <div id="account-logged-in" class="hidden space-y-3">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm">
+          Đang đăng nhập với tên: <strong id="account-display-name" class="text-emerald-800"></strong>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeAccountModal(); openChatModal();" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Nhắn tin với shop</button>
+          <button type="button" onclick="handleLogoutAccount()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Chat Modal -->
+  <div id="chat-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-indigo-600 text-white">
+        <div>
+          <h3 class="font-bold text-base">Nhắn tin với NovaMart</h3>
+          <p id="chat-user-subtitle" class="text-[11px] text-white/80">Hỏi về sản phẩm hoặc đơn hàng</p>
+        </div>
+        <button onclick="closeChatModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold">✕</button>
+      </div>
+      <div id="customer-chat-messages" class="flex-1 p-4 space-y-2 overflow-y-auto min-h-[260px] bg-slate-50">
+        <!-- Messages -->
+      </div>
+      <form onsubmit="handleCustomerSendMessage(event)" class="p-3 border-t border-slate-200 bg-white flex gap-2">
+        <input id="customer-chat-input" type="text" required placeholder="Nhập tin nhắn hỏi shop..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Gửi</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Firebase & App Logic -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -264,8 +341,16 @@
 
     let orders = [];
     let invoices = [];
+    let accounts = {}; // { [uid]: { name, updatedAt } } gắn theo thiết bị (uid Firebase)
+    let messages = []; // [{ id, userId, userName, sender: 'customer'|'admin', text, time, createdAt }]
+    let activeAdminChatUserId = null;
     let isAdminUnlocked = false;
     const ADMIN_PASSWORD = "1234";
+
+    function getMyAccountName() {
+      if (!currentUser) return null;
+      return accounts[currentUser.uid]?.name || null;
+    }
 
     // Khởi tạo Firebase
     async function initFirebase() {
@@ -292,6 +377,8 @@
               if (Array.isArray(data.products)) products = data.products;
               if (Array.isArray(data.orders)) orders = data.orders;
               if (Array.isArray(data.invoices)) invoices = data.invoices;
+              if (data.accounts && typeof data.accounts === "object") accounts = data.accounts;
+              if (Array.isArray(data.messages)) messages = data.messages;
               renderAll();
             } else {
               // Lần đầu tiên chạy: lưu dữ liệu mẫu lên cloud
@@ -322,6 +409,8 @@
           products,
           orders,
           invoices,
+          accounts,
+          messages,
           updatedAt: Date.now()
         });
       } catch (err) {
@@ -388,7 +477,7 @@
     };
 
     window.switchAdminTab = function (tab) {
-      ["products", "orders", "settings"].forEach((t) => {
+      ["products", "orders", "messages", "settings"].forEach((t) => {
         document.getElementById(`admin-panel-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`admin-tab-${t}`);
         if (t === tab) {
@@ -397,6 +486,7 @@
           btn.className = "px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
         }
       });
+      if (tab === "messages") renderAdminMessages();
     };
 
     // Render toàn bộ giao diện
@@ -406,11 +496,198 @@
       document.getElementById("store-banner-title").textContent = settings.bannerTitle;
       document.getElementById("store-banner-sub").textContent = settings.bannerSub;
       document.getElementById("order-badge").textContent = orders.length;
+      const msgBadge = document.getElementById("msg-badge");
+      if (msgBadge) msgBadge.textContent = new Set(messages.map((m) => m.userId)).size;
+      updateAccountUI();
       renderShop();
       renderAdminProducts();
       renderAdminOrders();
+      renderCustomerChat();
+      renderAdminMessages();
       updateCartBadge();
     }
+
+    // Quản lý tài khoản gắn với thiết bị (Firebase uid)
+    function updateAccountUI() {
+      const btn = document.getElementById("btn-account");
+      const name = getMyAccountName();
+      if (btn) btn.textContent = name ? name : "Tài khoản";
+      const sub = document.getElementById("chat-user-subtitle");
+      if (sub) sub.textContent = name ? `Đang nhắn với tên: ${name}` : "Hỏi về sản phẩm hoặc đơn hàng";
+    }
+
+    window.handleAccountButton = function () {
+      const name = getMyAccountName();
+      document.getElementById("account-logged-out").classList.toggle("hidden", !!name);
+      document.getElementById("account-logged-in").classList.toggle("hidden", !name);
+      if (name) {
+        document.getElementById("account-display-name").textContent = name;
+      } else {
+        document.getElementById("account-name-input").value = "";
+      }
+      document.getElementById("account-modal").classList.remove("hidden");
+    };
+
+    window.closeAccountModal = function () {
+      document.getElementById("account-modal").classList.add("hidden");
+    };
+
+    window.handleCreateAccount = function (e) {
+      e.preventDefault();
+      if (!currentUser) {
+        showToast("Đang kết nối, vui lòng thử lại sau giây lát!", "error");
+        return;
+      }
+      const name = document.getElementById("account-name-input").value.trim();
+      if (!name) return;
+      accounts[currentUser.uid] = { name, updatedAt: Date.now() };
+      saveData();
+      closeAccountModal();
+      renderAll();
+      showToast(`Xin chào ${name}! Tài khoản đã gắn với thiết bị này.`);
+    };
+
+    window.handleLogoutAccount = function () {
+      if (!currentUser) return;
+      delete accounts[currentUser.uid];
+      saveData();
+      closeAccountModal();
+      renderAll();
+      showToast("Đã đăng xuất tài khoản khỏi thiết bị này.");
+    };
+
+    // Nhắn tin khách hàng <-> Admin
+    window.openChatModal = function () {
+      if (!getMyAccountName()) {
+        showToast("Vui lòng tạo tài khoản (nhập tên) trước khi nhắn tin!", "error");
+        handleAccountButton();
+        return;
+      }
+      renderCustomerChat();
+      document.getElementById("chat-modal").classList.remove("hidden");
+    };
+
+    window.closeChatModal = function () {
+      document.getElementById("chat-modal").classList.add("hidden");
+    };
+
+    function renderCustomerChat() {
+      const box = document.getElementById("customer-chat-messages");
+      if (!box || !currentUser) return;
+      const myMsgs = messages.filter((m) => m.userId === currentUser.uid);
+      if (!myMsgs.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Hãy gửi tin nhắn đầu tiên để hỏi shop nhé!</p>`;
+        return;
+      }
+      box.innerHTML = myMsgs.map((m) => {
+        const isMe = m.sender === "customer";
+        return `
+          <div class="flex ${isMe ? "justify-end" : "justify-start"}">
+            <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm ${isMe ? "bg-indigo-600 text-white rounded-br-sm" : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm"}">
+              <div>${m.text}</div>
+              <div class="text-[10px] mt-0.5 ${isMe ? "text-white/70" : "text-slate-400"}">${isMe ? "Bạn" : "Shop"} • ${m.time}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.handleCustomerSendMessage = function (e) {
+      e.preventDefault();
+      const name = getMyAccountName();
+      if (!currentUser || !name) {
+        handleAccountButton();
+        return;
+      }
+      const input = document.getElementById("customer-chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+      messages.push({
+        id: "msg-" + Date.now(),
+        userId: currentUser.uid,
+        userName: name,
+        sender: "customer",
+        text,
+        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        createdAt: Date.now()
+      });
+      input.value = "";
+      saveData();
+      renderCustomerChat();
+    };
+
+    window.selectAdminChatUser = function (uid) {
+      activeAdminChatUserId = uid;
+      renderAdminMessages();
+    };
+
+    window.renderAdminMessages = function () {
+      const usersBox = document.getElementById("admin-chat-users");
+      const msgsBox = document.getElementById("admin-chat-messages");
+      const activeTitle = document.getElementById("admin-chat-active-name");
+      if (!usersBox || !msgsBox) return;
+
+      const userMap = new Map();
+      messages.forEach((m) => {
+        userMap.set(m.userId, m.userName || accounts[m.userId]?.name || "Khách");
+      });
+      const userIds = Array.from(userMap.keys());
+      if (!userIds.length) {
+        usersBox.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Chưa có tin nhắn nào.</p>`;
+        msgsBox.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Chưa có cuộc trò chuyện nào.</p>`;
+        return;
+      }
+      if (!activeAdminChatUserId || !userMap.has(activeAdminChatUserId)) {
+        activeAdminChatUserId = userIds[0];
+      }
+      usersBox.innerHTML = userIds.map((uid) => {
+        const active = uid === activeAdminChatUserId;
+        return `
+          <button type="button" onclick="selectAdminChatUser('${uid}')" class="w-full text-left px-3 py-2 rounded-xl text-sm font-semibold transition ${active ? "bg-indigo-600 text-white" : "bg-white hover:bg-slate-100 text-slate-800 border border-slate-200"}">
+            ${userMap.get(uid)}
+          </button>
+        `;
+      }).join("");
+
+      activeTitle.textContent = `Đang trả lời: ${userMap.get(activeAdminChatUserId)}`;
+      const thread = messages.filter((m) => m.userId === activeAdminChatUserId);
+      msgsBox.innerHTML = thread.map((m) => {
+        const isAdmin = m.sender === "admin";
+        return `
+          <div class="flex ${isAdmin ? "justify-end" : "justify-start"}">
+            <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm ${isAdmin ? "bg-slate-900 text-white rounded-br-sm" : "bg-slate-100 text-slate-800 rounded-bl-sm"}">
+              <div>${m.text}</div>
+              <div class="text-[10px] mt-0.5 ${isAdmin ? "text-white/70" : "text-slate-500"}">${isAdmin ? "Admin" : m.userName} • ${m.time}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      msgsBox.scrollTop = msgsBox.scrollHeight;
+    };
+
+    window.handleAdminReply = function (e) {
+      e.preventDefault();
+      if (!activeAdminChatUserId) {
+        showToast("Hãy chọn khách hàng để trả lời!", "error");
+        return;
+      }
+      const input = document.getElementById("admin-reply-input");
+      const text = input.value.trim();
+      if (!text) return;
+      messages.push({
+        id: "msg-" + Date.now(),
+        userId: activeAdminChatUserId,
+        userName: accounts[activeAdminChatUserId]?.name || "Khách",
+        sender: "admin",
+        text,
+        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        createdAt: Date.now()
+      });
+      input.value = "";
+      saveData();
+      renderAdminMessages();
+    };
 
     // Render cửa hàng
     window.renderShop = function () {
@@ -422,31 +699,49 @@
         grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400">Chưa có sản phẩm phù hợp.</div>`;
         return;
       }
-      grid.innerHTML = filtered.map((p) => `
+      grid.innerHTML = filtered.map((p) => {
+        const stockNum = Math.max(0, Number(p.stock || 0));
+        const isOut = stockNum <= 0;
+        return `
         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-          <div class="aspect-square bg-slate-100 overflow-hidden">
-            <img src="${p.image || FALLBACK_IMG}" onerror="this.src='${FALLBACK_IMG}'" alt="${p.name}" class="w-full h-full object-cover" />
+          <div class="aspect-square bg-slate-100 overflow-hidden relative">
+            <img src="${p.image || FALLBACK_IMG}" onerror="this.src='${FALLBACK_IMG}'" alt="${p.name}" class="w-full h-full object-cover ${isOut ? "opacity-50" : ""}" />
+            ${isOut ? `<span class="absolute top-2 left-2 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold shadow">Hết hàng</span>` : ""}
           </div>
           <div class="p-3.5 flex-1 flex flex-col">
             <h4 class="font-bold text-slate-900 text-sm line-clamp-2">${p.name}</h4>
             <p class="text-xs text-slate-500 mt-1 line-clamp-2 flex-1">${p.desc || ""}</p>
-            <div class="mt-3 flex items-center justify-between gap-2">
+            <p class="text-[11px] mt-1 font-semibold ${isOut ? "text-rose-600" : "text-slate-500"}">
+              Tồn kho: ${stockNum} ${isOut ? "(Hết hàng)" : ""}
+            </p>
+            <div class="mt-2.5 flex items-center justify-between gap-2">
               <span class="font-extrabold text-indigo-600 text-sm">${formatVND(p.price)}</span>
-              <button onclick="addToCart('${p.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold transition">
-                + Mua
-              </button>
+              ${isOut
+                ? `<button disabled class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-semibold cursor-not-allowed">Hết hàng</button>`
+                : `<button onclick="addToCart('${p.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold transition">+ Mua</button>`
+              }
             </div>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     };
 
     // Giỏ hàng
     window.addToCart = function (productId) {
       const prod = products.find((p) => p.id === productId);
       if (!prod) return;
+      const stockNum = Math.max(0, Number(prod.stock || 0));
+      if (stockNum <= 0) {
+        showToast(`"${prod.name}" đã hết hàng!`, "error");
+        return;
+      }
       const exist = cart.find((c) => c.id === productId);
       if (exist) {
+        if (exist.qty >= stockNum) {
+          showToast(`Chỉ còn ${stockNum} sản phẩm trong kho!`, "error");
+          return;
+        }
         exist.qty += 1;
       } else {
         cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), image: prod.image, qty: 1 });
@@ -512,6 +807,22 @@
         showToast("Giỏ hàng đang trống!", "error");
         return;
       }
+      // Kiểm tra và tự động trừ tồn kho
+      for (const item of cart) {
+        const prod = products.find((p) => p.id === item.id);
+        const currentStock = prod ? Math.max(0, Number(prod.stock || 0)) : 0;
+        if (prod && item.qty > currentStock) {
+          showToast(`"${item.name}" chỉ còn ${currentStock} sản phẩm!`, "error");
+          return;
+        }
+      }
+      cart.forEach((item) => {
+        const prod = products.find((p) => p.id === item.id);
+        if (prod) {
+          prod.stock = Math.max(0, Number(prod.stock || 0) - item.qty);
+        }
+      });
+
       const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
       const newOrder = {
         id: "DH" + Date.now().toString().slice(-6),
@@ -530,7 +841,7 @@
       e.target.reset();
       saveData();
       renderAll();
-      showToast(`Đặt hàng thành công! Mã đơn: ${newOrder.id}`);
+      showToast(`Đặt hàng thành công! Mã đơn: ${newOrder.id} (đã trừ tồn kho)`);
     };
 
     // Admin: Quản lý sản phẩm
@@ -675,14 +986,16 @@
         list.innerHTML = `<p class="text-sm text-slate-400">Chưa có đơn hàng nào.</p>`;
         return;
       }
-      list.innerHTML = orders.map((o) => `
+      list.innerHTML = orders.map((o) => {
+        const isDone = o.status === "Đã giao";
+        return `
         <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="font-extrabold text-indigo-600 text-sm">#${o.id}</span>
               <span class="text-xs text-slate-500 ml-2">${o.createdAt}</span>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${o.status}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${o.status}</span>
           </div>
           <div class="text-sm text-slate-800">
             <strong>${o.customerName}</strong> • ${o.phone} — <span class="text-slate-600">${o.address}</span>
@@ -692,10 +1005,16 @@
           </div>
           <div class="flex items-center justify-between pt-2 border-t border-slate-200">
             <span class="font-extrabold text-slate-900 text-sm">Tổng: ${formatVND(o.total)}</span>
-            <button onclick="markOrderDone('${o.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Đã giao</button>
+            <div class="flex gap-2">
+              ${isDone
+                ? `<button onclick="deleteOrder('${o.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Xóa đơn</button>`
+                : `<button onclick="markOrderDone('${o.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Đã giao</button>`
+              }
+            </div>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     };
 
     window.markOrderDone = function (id) {
@@ -703,6 +1022,13 @@
       saveData();
       renderAll();
       showToast(`Đã cập nhật đơn #${id}`);
+    };
+
+    window.deleteOrder = function (id) {
+      orders = orders.filter((o) => o.id !== id);
+      saveData();
+      renderAll();
+      showToast(`Đã xóa đơn #${id} để tiết kiệm không gian!`);
     };
 
     // Admin: Cài đặt
