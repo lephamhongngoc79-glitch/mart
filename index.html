@@ -586,8 +586,8 @@
         currentUser = { uid: "local-preview-device" };
         ensureOwnerAccount();
         dot.className = "w-2 h-2 rounded-full bg-amber-400 inline-block";
-        status.textContent = "Chế độ cục bộ (chưa dán API Key)";
-        showToast("Hãy dán apiKey, messagingSenderId, appId thật từ Firebase để đồng bộ trực tuyến.", "error");
+        status.textContent = "Chế độ cục bộ (cần dán API Key thật trong code)";
+        showToast("Hãy dán apiKey, messagingSenderId, appId thật từ Firebase vào FIREBASE_CONFIG trong index.html rồi Commit lên GitHub.", "error");
         renderAll();
         return;
       }
